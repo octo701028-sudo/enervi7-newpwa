@@ -1,71 +1,96 @@
-
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Enervi 7 — 量測（PWA）</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Enervi 7</title>
+  <meta name="theme-color" content="#6b4eff"/>
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#6d50ff">
-  <link rel="icon" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="icon" href="icons/icon-192.png">
 </head>
 <body>
-<header><h1>Enervi 7</h1></header>
-<main class="container">
-
-  <section class="card">
-    <h2>填寫 14 題</h2>
-    <div class="meta">0–10 分。按「開始測驗」後立即顯示雷達圖、分數與瓶頸摘要。下方恆常顯示七階關鍵字／行動建議。</div>
-    <hr>
-    <h3>七階題 Q1–Q7</h3>
-    <div id="q-sliders" class="row"></div>
-    <h3 style="margin-top:14px">七個轉換 T1–T7</h3>
-    <div id="t-sliders" class="row"></div>
-    <hr>
-    <div class="row">
-      <div class="card">
-        <label><input type="checkbox" id="penalty"> 加強卡關顯示（低轉換會小幅拉低相鄰階段）</label>
-      </div>
-      <div class="card">
-        <label>門檻 τ（0..10）</label>
-        <input type="number" id="tau" value="4.0" min="0" max="10" step="0.1">
-      </div>
-      <div class="card">
-        <label>強度 δ（0..2）</label>
-        <input type="number" id="delta" value="0.3" min="0" max="2" step="0.1">
-      </div>
+  <header class="appbar">
+    <h1>Enervi 7</h1>
+    <div class="progress-wrap">
+      <span>進度</span>
+      <div class="bar"><div id="progressBar"></div></div>
+      <span id="progressText">0/14</span>
     </div>
-    <button id="start" class="btn">✨ 開始測驗</button>
-  </section>
+    <button id="installBtn" class="ghost" hidden>安裝 App</button>
+  </header>
 
-  <section id="results" class="card">
-    <h2>雷達圖</h2>
-    <canvas id="radar" width="640" height="420"></canvas>
-    <small>說明：0–100。紫線為整合分數。</small>
-    <hr>
-    <div id="summary" class="meta"></div>
-    <div class="row" style="margin-top:10px">
-      <div class="card">
-        <h3>七階分數（0–100）</h3>
-        <div id="stage-scores"></div>
+  <main class="container">
+    <section class="card">
+      <h2>填寫 14 題</h2>
+      <p>按「開始測驗」後會顯示雷達圖（整合/Q/T）、主導＋瓶頸摘要、精油建議與行動建議，並可下載結果卡。</p>
+    </section>
+
+    <section class="card">
+      <details open>
+        <summary>七階題 Q1–Q7</summary>
+        <div id="qGroup" class="sliders"></div>
+      </details>
+      <details>
+        <summary>七個轉換 T1–T7</summary>
+        <div id="tGroup" class="sliders"></div>
+      </details>
+      <div class="row">
+        <label><input type="checkbox" id="penaltyChk"> 加強卡關顯示</label>
+        <label>τ <input type="number" id="tau" min="0" max="10" step="0.1" value="4.0"></label>
+        <label>δ <input type="number" id="delta" min="0" max="2" step="0.1" value="0.3"></label>
+        <button id="runBtn" class="primary">開始測驗</button>
       </div>
-      <div class="card">
-        <h3>轉換分數（0–100）</h3>
-        <div id="trans-scores"></div>
+    </section>
+
+    <section class="card" id="results" hidden>
+      <h2>結果</h2>
+      <div id="resultCard">
+        <canvas id="radar" height="380"></canvas>
+        <p class="summary" id="summary"></p>
+
+        <div class="cols">
+          <div class="col">
+            <h3>建議精油（依主導＋瓶頸）</h3>
+            <ul id="oils"></ul>
+          </div>
+          <div class="col">
+            <h3>行動建議（恆常）</h3>
+            <ul id="actions"></ul>
+          </div>
+        </div>
       </div>
-    </div>
-  </section>
 
-  <section class="card">
-    <h2>七階關鍵字＋行動建議</h2>
-    <div id="suggestions" class="grid3"></div>
-  </section>
+      <div class="row">
+        <button id="downloadBtn">下載結果卡 (PNG)</button>
+      </div>
+    </section>
 
-</main>
-<footer class="container">© Enervi 7 · PWA</footer>
-<script src="app.js"></script>
+    <section class="card">
+      <h2>能量日誌（本地保存）</h2>
+      <textarea id="journal" placeholder="今天的重點或感想…"></textarea>
+      <div class="row">
+        <button id="saveJournal">存到日誌</button>
+        <button id="clearHistory" class="ghost">清除歷史</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>歷史走勢（最近 7 次平均）</h2>
+      <canvas id="historyChart" height="260"></canvas>
+    </section>
+  </main>
+
+  <footer class="foot">© Enervi 7 · PWA</footer>
+
+  <script>
+    // ===== dynamic loader for CDN libs =====
+    function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+    async function ensureLibs(){
+      if(!window.Chart){await loadScript('https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js');}
+      if(!window.html2canvas){await loadScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');}
+    }
+  </script>
+  <script src="app.js" defer></script>
 </body>
 </html>
